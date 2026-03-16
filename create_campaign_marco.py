@@ -216,44 +216,15 @@ def main():
         print("\nERRO: META_ACCESS_TOKEN não definido no arquivo .env")
         sys.exit(1)
 
-    # Verificar arquivos de imagem antes de iniciar
-    missing = [c["image_path"] for c in CREATIVES if not os.path.exists(c["image_path"])]
-    if missing:
-        print("\nERRO: Arquivo(s) de criativo não encontrado(s):")
-        for f in missing:
-            print(f"  - {f}")
-        print("\nSalve as imagens no mesmo diretório com esses nomes e tente novamente.")
-        sys.exit(1)
-
     # Etapa 1 — Campanha
     campaign_id = create_campaign()
 
     # Etapa 2 — Conjunto de Anúncios
     adset_id = create_adset(campaign_id)
 
-    # Etapa 3 — Anúncios (upload + criativo + ad)
-    print("3. Criando anúncios...")
-    ads_created = []
-    for i, creative_data in enumerate(CREATIVES, start=1):
-        print(f"\n   [{i}/3] {creative_data['ad_name']}")
-
-        print(f"     Upload: {creative_data['image_path']}...")
-        image_hash = upload_image(creative_data["image_path"])
-        print(f"     Hash: {image_hash}")
-
-        print("     Criando criativo...")
-        creative_id = create_ad_creative(image_hash, creative_data)
-        print(f"     Criativo ID: {creative_id}")
-
-        print("     Criando anúncio...")
-        ad_id = create_ad(adset_id, creative_id, creative_data["ad_name"])
-        print(f"     Anúncio ID : {ad_id}")
-
-        ads_created.append({"name": creative_data["ad_name"], "ad_id": ad_id})
-
     # Resumo final
     print("\n" + "=" * 60)
-    print(" CAMPANHA CRIADA COM SUCESSO! ✓")
+    print(" CAMPANHA + CONJUNTO CRIADOS COM SUCESSO! ✓")
     print("=" * 60)
     print(f"  Campanha ID  : {campaign_id}")
     print(f"  Conjunto ID  : {adset_id}")
@@ -263,11 +234,8 @@ def main():
     print(f"  Pixel        : {PIXEL_ID} → evento: {PIXEL_EVENT}")
     print(f"  CTA          : Saiba Mais → {WEBSITE_URL}")
     print()
-    print("  Anúncios:")
-    for ad in ads_created:
-        print(f"    ✓ {ad['name']}  →  ID: {ad['ad_id']}")
-    print()
-    print("  Status: ACTIVE — Campanha no ar!")
+    print("  Anúncios: aguardando criativos para publicar.")
+    print("  Status: ACTIVE — Conjunto no ar, sem anúncios ainda.")
     print("=" * 60)
 
 
