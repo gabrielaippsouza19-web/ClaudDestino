@@ -5,7 +5,7 @@ create_campaign_marco.py
 Cria a campanha "Campanhas - Março | Campanha de Vendas" na Meta Ads API.
 
 Estrutura (ABO 1-1-3):
-  1 Campanha  ── OUTCOME_SALES / PAUSED
+  1 Campanha  ── OUTCOME_SALES / ACTIVE
   └─ 1 Conjunto de Anúncios ── Lagoa Nova | Mulheres 35-50 | Advantage+
        ├─ Anúncio 1 — Rosto Cansado
        ├─ Anúncio 2 — Rosto Perdeu Definição
@@ -19,8 +19,7 @@ Pré-requisitos:
        criativo_3_harmonizacao_facial.jpg
   3. Execute: python create_campaign_marco.py
 
-Todos os anúncios são criados com status PAUSED.
-Ative manualmente no Gerenciador de Anúncios após revisão.
+Todos os objetos são criados com status ACTIVE (campanha ao vivo).
 """
 
 import json
@@ -40,6 +39,8 @@ BASE_URL      = "https://graph.facebook.com/v19.0"
 AD_ACCOUNT_ID = "act_1663086085142692"
 PAGE_ID       = "541226762416746"
 WEBSITE_URL   = "https://dranatalicunha.com.br/"
+PIXEL_ID      = "970030892122050"
+PIXEL_EVENT   = "EntrouemContato"   # evento customizado
 
 # Orçamento lifetime: R$ 3.000,00 = 300.000 centavos
 LIFETIME_BUDGET_CENTS = 300_000
@@ -118,7 +119,7 @@ def create_campaign() -> str:
     result = api_post(f"{AD_ACCOUNT_ID}/campaigns", {
         "name": "Campanhas - Março | Campanha de Vendas",
         "objective": "OUTCOME_SALES",
-        "status": "PAUSED",
+        "status": "ACTIVE",
         "special_ad_categories": "[]",
     })
     campaign_id = result["id"]
@@ -149,18 +150,24 @@ def create_adset(campaign_id: str) -> str:
         # para deixar a Meta otimizar automaticamente
     })
 
+    promoted_object = json.dumps({
+        "pixel_id": PIXEL_ID,
+        "custom_event_type": "OTHER",
+        "custom_event_str": PIXEL_EVENT,
+    })
+
     result = api_post(f"{AD_ACCOUNT_ID}/adsets", {
         "name": "Conjunto - Lagoa Nova | Mulheres 35-50 | Advantage+",
         "campaign_id": campaign_id,
         "lifetime_budget": LIFETIME_BUDGET_CENTS,
         "end_time": END_TIME,
         "targeting": targeting,
-        "optimization_goal": "LINK_CLICKS",
-        # Troque para OFFSITE_CONVERSIONS se tiver Pixel configurado
+        "optimization_goal": "OFFSITE_CONVERSIONS",
         "billing_event": "IMPRESSIONS",
         "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
         "destination_type": "WEBSITE",
-        "status": "PAUSED",
+        "promoted_object": promoted_object,
+        "status": "ACTIVE",
     })
     adset_id = result["id"]
     print(f"   ✓ ID: {adset_id}")
@@ -194,7 +201,7 @@ def create_ad(adset_id: str, creative_id: str, ad_name: str) -> str:
         "name": ad_name,
         "adset_id": adset_id,
         "creative": json.dumps({"creative_id": creative_id}),
-        "status": "PAUSED",
+        "status": "ACTIVE",
     })
     return result["id"]
 
@@ -253,14 +260,14 @@ def main():
     print(f"  Budget       : R$ 3.000,00 (lifetime, 30 dias)")
     print(f"  Segmentação  : Mulheres 35-50 | Lagoa Nova, Natal-RN (3 km)")
     print(f"  Posicionamentos: Advantage+")
+    print(f"  Pixel        : {PIXEL_ID} → evento: {PIXEL_EVENT}")
     print(f"  CTA          : Saiba Mais → {WEBSITE_URL}")
     print()
     print("  Anúncios:")
     for ad in ads_created:
         print(f"    ✓ {ad['name']}  →  ID: {ad['ad_id']}")
     print()
-    print("  Status: PAUSED")
-    print("  Ative manualmente no Gerenciador de Anúncios após revisão.")
+    print("  Status: ACTIVE — Campanha no ar!")
     print("=" * 60)
 
 
